@@ -138,8 +138,12 @@ public class AlarmService {
 				: "본인이 경보음은 껐지만 오작동이라고 알리지는 않았습니다.";
 		String when = KoreanTime.spoken(alarm.getDetectedAt());
 		return switch (channel) {
-			case CALL -> "레스큐링크 화재 알림입니다. %s에 %s님 댁에서 화재 경보가 울렸습니다. %s 바로 전화해 보시고, 연락이 안 되면 119에 신고해 주세요. 확인하셨으면 1번을 눌러 주세요."
-					.formatted(when, user.getName(), response);
+			case CALL -> {
+				String text = "레스큐링크 화재 알림입니다. %s에 %s님 댁에서 화재 경보가 울렸습니다. %s 바로 전화해 보시고, 연락이 안 되면 119에 신고해 주세요. 확인하셨으면 1번을 눌러 주세요."
+						.formatted(when, user.getName(), response);
+				// 처음에 놓친 말을 들을 수 있게 두 번 말한다
+				yield text + " 다시 한번 말씀드립니다. " + text;
+			}
 			case SMS -> "[ResQLink] %s님 댁 화재 경보\n%s 감지\n%s\n주소: %s\n바로 전화해 보시고, 연락이 안 되면 119에 신고해 주세요. 119에는 자동으로 신고되지 않습니다."
 					.formatted(user.getName(), when, response, user.getAddress());
 		};
