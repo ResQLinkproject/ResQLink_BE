@@ -30,7 +30,8 @@ class DeviceController {
 
 	record LinkRequest(
 			@NotNull(message = "장치 번호가 필요합니다.") @Pattern(regexp = "[A-Za-z0-9_-]{1,64}", message = "장치 번호를 확인해 주세요.") String deviceId,
-			@NotBlank(message = "장치 이름을 입력해 주세요.") @Size(max = 30, message = "장치 이름은 30자까지 쓸 수 있습니다.") String name) {
+			@NotBlank(message = "장치 이름을 입력해 주세요.") @Size(max = 30, message = "장치 이름은 30자까지 쓸 수 있습니다.") String name,
+			@NotNull(message = "장치 등록 코드가 필요합니다.") @Size(max = 64, message = "장치 등록 코드를 확인해 주세요.") String pairingCode) {
 	}
 
 	record DeviceData(String deviceId, String name, boolean connected, OffsetDateTime lastSeenAt) {
@@ -59,11 +60,11 @@ class DeviceController {
 			@Valid @RequestBody LinkRequest request) {
 		DeviceService.LinkResult result;
 		try {
-			result = devices.link(userId(token), request.deviceId(), request.name());
+			result = devices.link(userId(token), request.deviceId(), request.name(), request.pairingCode());
 		}
 		catch (DataIntegrityViolationException e) {
 			// 같은 순간에 장치가 처음 접속해 행을 만든 경우. 이제는 행이 있으니 다시 하면 된다
-			result = devices.link(userId(token), request.deviceId(), request.name());
+			result = devices.link(userId(token), request.deviceId(), request.name(), request.pairingCode());
 		}
 		return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
 				.body(new DataResponse<>(true, "장치가 연결되었습니다.", DeviceData.of(result.device())));

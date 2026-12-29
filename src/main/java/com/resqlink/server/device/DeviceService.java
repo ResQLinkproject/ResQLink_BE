@@ -21,11 +21,13 @@ public class DeviceService {
 
 	private final DeviceRepository devices;
 	private final EventRepository events;
+	private final PairingCodes pairingCodes;
 	private final Clock clock;
 
-	DeviceService(DeviceRepository devices, EventRepository events, Clock clock) {
+	DeviceService(DeviceRepository devices, EventRepository events, PairingCodes pairingCodes, Clock clock) {
 		this.devices = devices;
 		this.events = events;
+		this.pairingCodes = pairingCodes;
 		this.clock = clock;
 	}
 
@@ -36,7 +38,8 @@ public class DeviceService {
 	record LinkResult(Device device, boolean created) {
 	}
 
-	LinkResult link(long userId, String deviceId, String name) {
+	LinkResult link(long userId, String deviceId, String name, String pairingCode) {
+		if (!pairingCodes.matches(deviceId, pairingCode)) throw new ApiException(ErrorCode.INVALID_PAIRING_CODE);
 		var device = require(deviceId);
 		if (device.getUserId() != null && device.getUserId() != userId) {
 			throw new ApiException(ErrorCode.DEVICE_ALREADY_LINKED);

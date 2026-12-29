@@ -24,4 +24,4 @@ scp -r deploy note20-vm:resqlink-deploy && ssh note20-vm 'sudo bash resqlink-dep
 ```
 
 서버 안에서만 열린다(HTTP 8091, MQTT 1883). 비밀번호와 키는 서버의 `/etc/resqlink/server.env`에만 있다.
-장치를 추가할 때는 `sudo /opt/resqlink/add-device.sh RQ-0001`로 MQTT 비밀번호를 만든다.
+장치를 추가할 때는 `sudo /opt/resqlink/add-device.sh RQ-0001`로 펌웨어에 넣을 MQTT 비밀번호와 등록 코드를 만든다.

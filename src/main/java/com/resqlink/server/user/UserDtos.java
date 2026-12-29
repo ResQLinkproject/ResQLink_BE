@@ -38,8 +38,9 @@ final class UserDtos {
 			@Size(min = 1, max = 5, message = "보호자는 1명에서 5명까지 등록할 수 있습니다.") List<@NotNull(message = "보호자 정보를 확인해 주세요.") @Valid GuardianDto> guardians) {
 	}
 
-	record LoginRequest(@NotNull(message = "전화번호를 입력해 주세요.") String phoneNumber,
-			@NotNull(message = "비밀번호를 입력해 주세요.") String password) {
+	record LoginRequest(
+			@NotNull(message = "전화번호를 입력해 주세요.") @Size(max = 20, message = "전화번호를 확인해 주세요.") String phoneNumber,
+			@NotNull(message = "비밀번호를 입력해 주세요.") @Size(max = 64, message = "비밀번호를 확인해 주세요.") String password) {
 	}
 
 	record SessionResponse(boolean success, String message, String userId, String accessToken) {

@@ -49,3 +49,4 @@ resqlink:
     from: ${RESQLINK_SOLAPI_FROM:}
   device:
     heartbeat-timeout: 3m
+    secret: ${RESQLINK_DEVICE_SECRET}

@@ -25,18 +25,16 @@ class LoginGuard {
 		this.clock = clock;
 	}
 
-	void check(String phone) {
-		Failures f = failures.get(phone);
-		if (f != null && f.count >= LIMIT && clock.instant().isBefore(f.until)) {
-			throw new ApiException(ErrorCode.TOO_MANY_ATTEMPTS);
-		}
-	}
-
-	void failed(String phone) {
+	/** 맞는지 보기 전에 먼저 센다. 동시에 많이 보내도 제한을 넘지 못한다. */
+	void attempt(String phone) {
 		Instant now = clock.instant();
 		if (failures.size() > 10_000) failures.values().removeIf(f -> !now.isBefore(f.until));
-		failures.merge(phone, new Failures(1, now.plus(WINDOW)),
-				(old, first) -> now.isBefore(old.until) ? new Failures(old.count + 1, first.until) : first);
+		var f = failures.merge(phone, new Failures(1, now.plus(WINDOW)), (old, first) -> {
+			if (!now.isBefore(old.until)) return first;
+			// 막힌 동안의 시도로 막히는 시간이 늘어나지는 않는다
+			return new Failures(old.count + 1, old.count < LIMIT ? first.until : old.until);
+		});
+		if (f.count > LIMIT) throw new ApiException(ErrorCode.TOO_MANY_ATTEMPTS);
 	}
 
 	void succeeded(String phone) {

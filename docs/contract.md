@@ -21,9 +21,11 @@
 | 401 | `UNAUTHORIZED` | 토큰이 없거나 만료됨 |
 | 401 | `INVALID_CREDENTIALS` | 전화번호나 비밀번호가 다름 |
 | 403 | `FORBIDDEN` | 남의 정보에 접근 |
+| 403 | `INVALID_PAIRING_CODE` | 장치 등록 코드가 다름 |
+| 413 | `INVALID_REQUEST` | 요청이 16KB보다 크거나 길이가 없음 |
 | 404 | `USER_NOT_FOUND`, `DEVICE_NOT_FOUND` | 대상 없음 |
 | 409 | `USER_ALREADY_EXISTS`, `DEVICE_ALREADY_LINKED` | 이미 있음 |
-| 429 | `TOO_MANY_ATTEMPTS` | 로그인 실패가 너무 많음 |
+| 429 | `TOO_MANY_ATTEMPTS` | 같은 번호로 5번 틀림(5분), 또는 한 곳에서 가입·로그인을 10분에 30번 넘게 요청 |
 | 500 | `INTERNAL_SERVER_ERROR` | 서버 오류 |
 
 ### 사용자
@@ -51,7 +53,7 @@
 
 ### 장치
 
-`POST /api/devices` **[추가]** 요청 `{"deviceId": "RQ-0001", "name": "침실"}` → 201 `{"success", "message", "data": Device}`. 이미 내 장치면 이름만 바꾸고 200, 남의 장치면 409.
+`POST /api/devices` **[추가]** 요청 `{"deviceId": "RQ-0001", "name": "침실", "pairingCode": "..."}` → 201 `{"success", "message", "data": Device}`. 이미 내 장치면 이름만 바꾸고 200, 남의 장치면 409. 등록 코드가 다르면 403. 코드는 앱이 BLE `pairing.get`으로 장치에서 읽는다.
 
 `GET /api/devices` **[추가]** → 200 `{"success", "message", "data": [Device]}`
 
@@ -86,6 +88,8 @@
 앱은 모르는 eventType이 와도 멈추지 않아야 한다.
 
 ## 2. 장치 ↔ 서버 (MQTT)
+
+장치 펌웨어에는 서버가 발급한 값 세 개(`deviceId`, MQTT 비밀번호, `pairingCode`)를 넣는다. `pairingCode`는 장치를 직접 만질 수 있는 사람만 등록하게 하는 값이므로 광고나 `device.info`에 넣지 않는다. **[추가]**
 
 장치마다 계정이 따로 있고 사용자 이름은 `deviceId`다. 자기 토픽에만 접근할 수 있다. `deviceId`는 영문, 숫자, `-`, `_`로 1~64자.
 
@@ -134,6 +138,7 @@ BLE 모듈(BoT-nLE521D)은 UART 중계기라서 특성을 새로 만들거나 Re
 | `{"id":5,"type":"output.stop"}` | 없음 |
 | `{"id":6,"type":"alarm.register"}` | 없음. 듣기 시작했다는 뜻 |
 | `{"id":7,"type":"alarm.cancel"}` | 없음 |
+| `{"id":8,"type":"pairing.get"}` | `pairingCode`. **설정 모드에서만** 답한다 |
 
 ```json
 {"id":3,"type":"output.set","success":true}

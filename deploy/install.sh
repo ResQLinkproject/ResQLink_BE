@@ -35,6 +35,8 @@ ENV
 	chmod 640 /etc/resqlink/server.env.tmp
 	mv /etc/resqlink/server.env.tmp /etc/resqlink/server.env
 fi
+grep -q ^RESQLINK_DEVICE_SECRET= /etc/resqlink/server.env ||
+	echo "RESQLINK_DEVICE_SECRET=$(openssl rand -hex 32)" >> /etc/resqlink/server.env
 chown root:mosquitto /etc/mosquitto/resqlink.passwd
 chmod 640 /etc/mosquitto/resqlink.passwd
 install -m 640 -g mosquitto mosquitto.acl /etc/mosquitto/resqlink.acl

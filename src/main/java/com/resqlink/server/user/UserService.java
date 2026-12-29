@@ -28,6 +28,7 @@ class UserService {
 	private final TokenService tokens;
 	private final LoginGuard guard;
 	private final Clock clock;
+	private final String unknownUserHash;
 
 	UserService(UserRepository users, PasswordEncoder passwords, TokenService tokens, LoginGuard guard, Clock clock) {
 		this.users = users;
@@ -35,6 +36,7 @@ class UserService {
 		this.tokens = tokens;
 		this.guard = guard;
 		this.clock = clock;
+		this.unknownUserHash = passwords.encode("unknown-user");
 	}
 
 	SessionResponse register(RegisterRequest request) {
@@ -57,10 +59,11 @@ class UserService {
 
 	SessionResponse login(LoginRequest request) {
 		String phone = PhoneNumbers.digits(request.phoneNumber());
-		guard.check(phone);
+		guard.attempt(phone);
 		var user = users.findByPhone(phone).orElse(null);
-		if (user == null || !passwords.matches(request.password(), user.getPasswordHash())) {
-			guard.failed(phone);
+		// 없는 번호여도 똑같이 계산해, 걸린 시간으로 가입 여부를 알 수 없게 한다
+		boolean matches = passwords.matches(request.password(), user == null ? unknownUserHash : user.getPasswordHash());
+		if (user == null || !matches) {
 			throw new ApiException(ErrorCode.INVALID_CREDENTIALS);
 		}
 		guard.succeeded(phone);

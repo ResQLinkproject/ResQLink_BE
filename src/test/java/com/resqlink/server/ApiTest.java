@@ -135,4 +135,35 @@ class ApiTest extends TestBase {
 		assertThat(link(b, id).status()).isEqualTo(201);
 		assertThat(call("GET", "/api/devices/" + id + "/event", b, null).<List<Object>>get("$.data")).isEmpty();
 	}
+
+	@Test
+	void 등록_코드를_모르면_장치를_가져갈_수_없다() {
+		var a = register();
+		String id = unique("RQ-");
+		for (String code : new String[] { "", "0000000000000000", pairingCodes.of(id + "x") }) {
+			var r = call("POST", "/api/devices", a, "{\"deviceId\":\"%s\",\"name\":\"침실\",\"pairingCode\":\"%s\"}".formatted(id, code));
+			assertThat(r.status()).isEqualTo(403);
+			assertThat(r.<String>get("$.error.code")).isEqualTo("INVALID_PAIRING_CODE");
+		}
+		assertThat(call("POST", "/api/devices", a, "{\"deviceId\":\"%s\",\"name\":\"침실\"}".formatted(id)).status()).isEqualTo(400);
+		// 앱의 가짜 장치와 배포 스크립트가 같은 값을 쓴다
+		assertThat(pairingCodes.of("RQ-0001")).isEqualTo("4cfdb01293816ebb");
+	}
+
+	@Test
+	void 한_곳에서_로그인을_너무_많이_시도하면_막는다() {
+		String client = unique("client-");
+		for (int i = 0; i < 30; i++) {
+			String body = "{\"phoneNumber\":\"%s\",\"password\":\"x\"}".formatted(unique("0109999"));
+			assertThat(call("POST", "/api/auth/login", null, body, client).status()).isEqualTo(401);
+		}
+		// 앞에 가짜 주소를 붙여도 마지막 값으로 센다
+		var r = call("POST", "/api/auth/login", null, "{\"phoneNumber\":\"01012341234\",\"password\":\"x\"}", "1.2.3.4, " + client);
+		assertThat(r.status()).isEqualTo(429);
+	}
+
+	@Test
+	void 큰_요청은_읽지_않고_거절한다() {
+		assertThat(call("POST", "/api/users", null, "{\"name\":\"" + "a".repeat(20_000) + "\"}").status()).isEqualTo(413);
+	}
 }

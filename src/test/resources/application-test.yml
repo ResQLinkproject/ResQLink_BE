@@ -7,3 +7,5 @@ resqlink:
   jwt-secret: test-secret-test-secret-test-secret-0000
   mqtt:
     enabled: false
+  device:
+    secret: test-device-secret-test-device-secret

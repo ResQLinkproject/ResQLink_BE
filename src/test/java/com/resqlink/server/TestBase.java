@@ -1,6 +1,7 @@
 package com.resqlink.server;
 
 import com.jayway.jsonpath.JsonPath;
+import com.resqlink.server.device.PairingCodes;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -46,6 +47,8 @@ abstract class TestBase {
 	MockMvc mvc;
 	@Autowired
 	MutableClock clock;
+	@Autowired
+	PairingCodes pairingCodes;
 
 	static String unique(String prefix) {
 		return prefix + NEXT.incrementAndGet();
@@ -66,11 +69,15 @@ abstract class TestBase {
 	}
 
 	Result link(Account account, String deviceId) {
-		return call("POST", "/api/devices", account, "{\"deviceId\":\"%s\",\"name\":\"침실\"}".formatted(deviceId));
+		return call("POST", "/api/devices", account, "{\"deviceId\":\"%s\",\"name\":\"침실\",\"pairingCode\":\"%s\"}".formatted(deviceId, pairingCodes.of(deviceId)));
 	}
 
 	Result call(String method, String path, Account account, String body) {
-		var request = MockMvcRequestBuilders.request(HttpMethod.valueOf(method), path);
+		return call(method, path, account, body, unique("client-"));
+	}
+
+	Result call(String method, String path, Account account, String body, String client) {
+		var request = MockMvcRequestBuilders.request(HttpMethod.valueOf(method), path).header("X-Forwarded-For", client);
 		if (account != null) request.header("Authorization", "Bearer " + account.token());
 		if (body != null) request.contentType(MediaType.APPLICATION_JSON).content(body);
 		try {

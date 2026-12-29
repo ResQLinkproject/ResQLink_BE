@@ -7,6 +7,7 @@ public enum ErrorCode {
 	UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "다시 로그인해주세요."),
 	INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "전화번호나 비밀번호가 맞지 않아요."),
 	FORBIDDEN(HttpStatus.FORBIDDEN, "볼 수 없는 정보예요."),
+	INVALID_PAIRING_CODE(HttpStatus.FORBIDDEN, "장치를 확인하지 못했어요. 장치 버튼을 3초 동안 누르고 다시 해주세요."),
 	NOT_FOUND(HttpStatus.NOT_FOUND, "요청한 주소를 찾을 수 없어요."),
 	USER_NOT_FOUND(HttpStatus.NOT_FOUND, "가입되지 않은 사용자예요."),
 	DEVICE_NOT_FOUND(HttpStatus.NOT_FOUND, "등록되지 않은 장치예요."),
