@@ -36,6 +36,11 @@ public class Alarm {
 	private Status status = Status.WAITING;
 	private int pressCount;
 	private Instant closedAt;
+	/** 경보가 울린 때의 주인. 연락 중에 장치 연결이 바뀌어도 기록이 섞이지 않는다. */
+	private Long userId;
+	private boolean guardianNotified;
+	private boolean guardianNotifyFailed;
+	private boolean guardianConfirmed;
 
 	protected Alarm() {
 	}
@@ -60,6 +65,25 @@ public class Alarm {
 		this.closedAt = at;
 	}
 
+	/** 아래 셋은 처음 한 번만 true를 돌려준다. */
+	public boolean markNotified() {
+		boolean first = !guardianNotified;
+		guardianNotified = true;
+		return first;
+	}
+
+	public boolean markNotifyFailed() {
+		boolean first = !guardianNotifyFailed;
+		guardianNotifyFailed = true;
+		return first;
+	}
+
+	public boolean markConfirmed() {
+		boolean first = !guardianConfirmed;
+		guardianConfirmed = true;
+		return first;
+	}
+
 	boolean isWaiting() {
 		return status == Status.WAITING;
 	}
@@ -68,7 +92,16 @@ public class Alarm {
 		return id;
 	}
 
-	String getDeviceId() {
+	public Long getUserId() {
+		return userId;
+	}
+
+	void notify(Long userId, Instant at) {
+		this.userId = userId;
+		close(Status.NOTIFIED, at);
+	}
+
+	public String getDeviceId() {
 		return deviceId;
 	}
 

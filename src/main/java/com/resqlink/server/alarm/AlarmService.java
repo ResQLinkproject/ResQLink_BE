@@ -121,7 +121,7 @@ public class AlarmService {
 			log.error("연결된 사용자가 없는 장치에서 화재 경보: {}", device.getId());
 			return;
 		}
-		alarm.close(Alarm.Status.NOTIFIED, now);
+		alarm.notify(device.getUserId(), now);
 		var user = users.findById(device.getUserId()).orElseThrow();
 		for (var guardian : user.getGuardians()) {
 			for (var channel : Channel.values()) {
@@ -138,8 +138,8 @@ public class AlarmService {
 				: "본인이 경보음은 껐지만 오작동이라고 알리지는 않았습니다.";
 		String when = KoreanTime.spoken(alarm.getDetectedAt());
 		return switch (channel) {
-			case CALL -> "%s님 댁에서 화재 경보가 울렸습니다. %s 바로 전화해 보시고, 연락이 안 되면 119에 신고해 주세요."
-					.formatted(user.getName(), response);
+			case CALL -> "레스큐링크 화재 알림입니다. %s에 %s님 댁에서 화재 경보가 울렸습니다. %s 바로 전화해 보시고, 연락이 안 되면 119에 신고해 주세요. 확인하셨으면 1번을 눌러 주세요."
+					.formatted(when, user.getName(), response);
 			case SMS -> "[ResQLink] %s님 댁 화재 경보\n%s 감지\n%s\n주소: %s\n바로 전화해 보시고, 연락이 안 되면 119에 신고해 주세요. 119에는 자동으로 신고되지 않습니다."
 					.formatted(user.getName(), when, response, user.getAddress());
 		};

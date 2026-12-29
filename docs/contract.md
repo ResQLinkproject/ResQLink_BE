@@ -75,8 +75,9 @@
 | `ALARM_DETECTED` | 화재 경보음 인식 |
 | `FALSE_ALARM_RESPONSE` | 사용자가 버튼을 누름 |
 | `NO_RESPONSE` | 사용자 미응답 |
-| `GUARDIAN_NOTIFIED` **[추가]** | 보호자에게 연락함 |
-| `GUARDIAN_NOTIFY_FAILED` **[추가]** | 보호자 연락 실패 |
+| `GUARDIAN_NOTIFIED` **[추가]** | 보호자에게 전화나 문자를 보냄 |
+| `GUARDIAN_NOTIFY_FAILED` **[추가]** | 모든 연락이 실패함(부재 포함) |
+| `GUARDIAN_CONFIRMED` **[추가]** | 보호자가 전화에서 1번을 눌러 확인함 |
 | `EMERGENCY_REPORT_SIMULATED` **[추가]** | 119 신고 모의 기록(실제 신고 아님) |
 | `DEVICE_ERROR` | 장치 오류 |
 | `COMMUNICATION_ERROR` | 통신 끊김 |

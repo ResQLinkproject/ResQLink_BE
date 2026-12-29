@@ -60,7 +60,9 @@ class AlarmTest extends TestBase {
 	}
 
 	List<String> events() {
-		return call("GET", "/api/devices/" + device + "/event", account, null).get("$.data[*].eventType");
+		// 발송은 뒤에서 따로 돌아 순서가 달라질 수 있다. NotificationTest에서 확인한다
+		List<String> all = call("GET", "/api/devices/" + device + "/event", account, null).get("$.data[*].eventType");
+		return all.stream().filter(e -> !e.startsWith("GUARDIAN")).toList();
 	}
 
 	List<Notification> sent() {

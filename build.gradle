@@ -47,6 +47,14 @@ tasks.named('test') {
 	useJUnitPlatform()
 }
 
+// 하드웨어 없이 경보를 울려보는 가짜 장치: ./gradlew fakeDevice --console=plain --args="RQ-0001"
+tasks.register('fakeDevice', JavaExec) {
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.resqlink.server.FakeDevice'
+	standardInput = System.in
+	jvmArgs '-Dstdout.encoding=UTF-8'
+}
+
 // PC에서 DB와 브로커 설치 없이 실행: ./gradlew bootTestRun
 tasks.named('bootTestRun') {
 	mainClass = 'com.resqlink.server.LocalServer'

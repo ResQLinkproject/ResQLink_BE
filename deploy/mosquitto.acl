@@ -1,0 +1,7 @@
+user resqlink-server
+topic readwrite alarm/#
+topic readwrite device/#
+
+# 장치는 자기 토픽만 쓴다 (%u = 사용자 이름 = deviceId)
+pattern readwrite alarm/%u/#
+pattern readwrite device/%u/#

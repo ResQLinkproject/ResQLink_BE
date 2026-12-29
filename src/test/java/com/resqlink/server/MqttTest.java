@@ -93,7 +93,7 @@ class MqttTest extends TestBase {
 		publish(again, "device/" + id + "/availability", "{\"status\":0}");
 		await().until(() -> !connected(account));
 		assertThat(call("GET", "/api/devices/" + id + "/event", account, null).<List<String>>get("$.data[*].eventType"))
-				.containsExactly("COMMUNICATION_ERROR", "EMERGENCY_REPORT_SIMULATED", "NO_RESPONSE", "ALARM_DETECTED");
+				.containsExactly("COMMUNICATION_ERROR", "GUARDIAN_NOTIFIED", "EMERGENCY_REPORT_SIMULATED", "NO_RESPONSE", "ALARM_DETECTED");
 
 		// 소식 없이 3분이 지나면 끊긴 것으로 본다
 		publish(again, "device/" + id + "/heartbeat", "{}");

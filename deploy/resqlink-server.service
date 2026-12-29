@@ -1,0 +1,20 @@
+[Unit]
+Description=ResQLink server
+After=network-online.target postgresql.service mosquitto.service
+Wants=network-online.target
+
+[Service]
+User=resqlink
+EnvironmentFile=/etc/resqlink/server.env
+ExecStart=/usr/bin/java -Xmx384m -jar /opt/resqlink/server.jar
+SuccessExitStatus=143
+Restart=always
+RestartSec=5
+MemoryMax=768M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

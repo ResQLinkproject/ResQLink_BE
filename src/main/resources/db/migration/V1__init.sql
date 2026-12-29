@@ -41,6 +41,10 @@ create table alarm (
     status      varchar(20) not null,
     press_count integer     not null,
     closed_at   timestamp with time zone,
+    user_id                bigint references app_user (id),
+    guardian_notified      boolean not null,
+    guardian_notify_failed boolean not null,
+    guardian_confirmed     boolean not null,
     unique (device_id, alarm_id, detected_at)
 );
 create index idx_alarm_deadline on alarm (status, deadline_at);
@@ -66,7 +70,8 @@ create table notification (
     attempts            integer      not null,
     next_attempt_at     timestamp with time zone not null,
     provider_message_id varchar(100),
-    reply               varchar(20),
+    provider_status     varchar(10),
+    confirmed           boolean      not null,
     sent_at             timestamp with time zone
 );
 create index idx_notification_due on notification (status, next_attempt_at);
