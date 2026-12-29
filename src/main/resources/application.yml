@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: resqlink-server
+  datasource:
+    url: ${RESQLINK_DB_URL}
+    username: ${RESQLINK_DB_USER}
+    password: ${RESQLINK_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+server:
+  address: 127.0.0.1
+  port: ${RESQLINK_PORT:8091}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+resqlink:
+  jwt-secret: ${RESQLINK_JWT_SECRET}
+  jwt-ttl: 30d
+  mqtt:
+    enabled: true
+    host: ${RESQLINK_MQTT_HOST:127.0.0.1}
+    port: ${RESQLINK_MQTT_PORT:1883}
+    username: ${RESQLINK_MQTT_USER:}
+    password: ${RESQLINK_MQTT_PASSWORD:}
+  alarm:
+    # 장치의 응답 대기 20초 + 통신 여유 5초
+    response-window: 25s
+    # 늦게 도착한 경보라도 버튼 응답이 뒤따라올 시간은 준다
+    minimum-wait: 5s
+    # 같은 장치가 연달아 울릴 때 보호자에게 다시 연락하지 않는 시간
+    repeat-window: 5m
+  device:
+    heartbeat-timeout: 3m

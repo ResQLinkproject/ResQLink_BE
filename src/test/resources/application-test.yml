@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:${random.uuid};MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+resqlink:
+  jwt-secret: test-secret-test-secret-test-secret-0000
+  mqtt:
+    enabled: false
