@@ -23,5 +23,18 @@ Spring Boot 4 · Java 21 · PostgreSQL · MQTT. 통신 규격은 [docs/contract.
 scp -r deploy note20-vm:resqlink-deploy && ssh note20-vm 'sudo bash resqlink-deploy/install.sh'
 ```
 
-서버 안에서만 열린다(HTTP 8091, MQTT 1883). 비밀번호와 키는 서버의 `/etc/resqlink/server.env`에만 있다.
+서버 프로그램은 서버 안에서만 열리고(HTTP 8091, MQTT 1883), 밖에서는 Tailscale Funnel을 거쳐 접속한다.
+
+- 앱: `https://note20.tail791fb8.ts.net`
+- 장치: `note20.tail791fb8.ts.net:10000` (MQTT 3.1.1, TLS 1.2 이상, SNI 필요)
+
+```
+sudo tailscale funnel --bg --https=443 http://127.0.0.1:8091
+sudo tailscale funnel --bg --tls-terminated-tcp=10000 tcp://127.0.0.1:1883
+# 닫기: 같은 서버의 8443은 다른 서비스가 쓰므로 `tailscale serve reset`은 쓰지 않는다
+sudo tailscale funnel --https=443 off
+sudo tailscale serve --tls-terminated-tcp=10000 off
+```
+
+ 비밀번호와 키는 서버의 `/etc/resqlink/server.env`에만 있다.
 장치를 추가할 때는 `sudo /opt/resqlink/add-device.sh RQ-0001`로 펌웨어에 넣을 MQTT 비밀번호와 등록 코드를 만든다.
