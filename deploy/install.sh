@@ -50,6 +50,7 @@ fi
 [ -f /opt/resqlink/server.jar ] && cp /opt/resqlink/server.jar /opt/resqlink/server.previous.jar
 install -m 644 server.jar /opt/resqlink/server.jar
 install -m 755 add-device.sh /opt/resqlink/add-device.sh
+install -m 755 set-solapi.sh /opt/resqlink/set-solapi.sh
 install -m 644 resqlink-server.service /etc/systemd/system/resqlink-server.service
 systemctl daemon-reload
 systemctl enable -q resqlink-server
