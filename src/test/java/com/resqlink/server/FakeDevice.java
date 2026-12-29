@@ -28,6 +28,7 @@ public class FakeDevice {
 		if (!password.isEmpty()) {
 			builder.simpleAuth().username(id).password(password.getBytes(StandardCharsets.UTF_8)).applySimpleAuth();
 		}
+		if (env("RESQLINK_MQTT_TLS", "false").equals("true")) builder.sslWithDefaultConfig();
 		client = builder.buildAsync();
 	}
 

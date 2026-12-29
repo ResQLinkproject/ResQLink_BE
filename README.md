@@ -19,24 +19,23 @@ Spring Boot 4 · Java 21 · PostgreSQL · MQTT. 통신 규격은 [docs/contract.
 ## 배포
 
 ```
-./gradlew bootJar && cp build/libs/resqlink-server-0.1.0.jar deploy/server.jar
-scp -r deploy note20-vm:resqlink-deploy && ssh note20-vm 'sudo bash resqlink-deploy/install.sh'
+bash deploy/push.sh <SSH 이름>
 ```
 
-서버 프로그램은 서버 안에서만 열리고(HTTP 8091, MQTT 1883), 밖에서는 Tailscale Funnel을 거쳐 접속한다.
+시험과 빌드가 통과해야 올라가고, 새 버전이 켜지지 않으면 이전 버전으로 되돌린다. 종료 코드가 0일 때만 배포된 것이다.
+DB 구조는 되돌리지 않으므로, 이미 배포한 `V*.sql`은 고치지 말고 새 파일을 추가한다.
 
-- 앱: `https://note20.tail791fb8.ts.net`
-- 장치: `note20.tail791fb8.ts.net:10000` (MQTT 3.1.1, TLS 1.2 이상, SNI 필요)
+- 서버 프로그램은 서버 안에서만 열린다(HTTP 8091, MQTT 1883). 비밀번호와 키는 서버의 `/etc/resqlink/server.env`에만 있다.
+- 앱은 Cloudflare 터널(`https://resqlink.ye-jun.kr`)로 접속한다. 터널은 `deploy/tunnel/`로 처음 한 번만 만든다.
+- 장치는 Tailscale Funnel(포트 10000, MQTT 3.1.1, TLS 1.2 이상, SNI 필요)로 접속한다. Cloudflare 터널은 MQTT를 그대로 통과시키지 못한다.
+- 장치를 추가할 때는 서버에서 `sudo /opt/resqlink/add-device.sh RQ-0001`로 펌웨어에 넣을 MQTT 비밀번호와 등록 코드를 만든다.
+- 이 저장소는 공개다. 비밀값, 서버의 내부 주소, SSH 정보는 넣지 않는다.
+
+장치 접속을 열고 닫기(서버에서). 같은 서버의 다른 서비스 설정까지 지우는 `tailscale serve reset`은 쓰지 않는다.
 
 ```
-sudo tailscale funnel --bg --https=443 http://127.0.0.1:8091
 sudo tailscale funnel --bg --tls-terminated-tcp=10000 tcp://127.0.0.1:1883
-# 닫기: 같은 서버의 8443은 다른 서비스가 쓰므로 `tailscale serve reset`은 쓰지 않는다
-sudo tailscale funnel --https=443 off
-# 10000은 테일넷 전용으로 바꾼 뒤 꺼야 공개 허용 표시까지 지워진다
+# 닫을 때는 테일넷 전용으로 바꾼 뒤 꺼야 공개 허용 표시까지 지워진다
 sudo tailscale serve --bg --tls-terminated-tcp=10000 tcp://127.0.0.1:1883
 sudo tailscale serve --tls-terminated-tcp=10000 off
 ```
-
- 비밀번호와 키는 서버의 `/etc/resqlink/server.env`에만 있다.
-장치를 추가할 때는 `sudo /opt/resqlink/add-device.sh RQ-0001`로 펌웨어에 넣을 MQTT 비밀번호와 등록 코드를 만든다.

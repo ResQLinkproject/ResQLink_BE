@@ -1,0 +1,22 @@
+[Unit]
+Description=ResQLink public tunnel
+After=network-online.target resqlink-server.service
+Wants=network-online.target
+
+[Service]
+User=resqlink-tunnel
+ExecStartPre=+/bin/sh /etc/resqlink-tunnel/firewall.sh
+ExecStart=/usr/local/bin/cloudflared --config /etc/resqlink-tunnel/config.yml tunnel run
+Restart=always
+RestartSec=5
+MemoryMax=256M
+BindReadOnlyPaths=/etc/resqlink-tunnel/resolv.conf:/etc/resolv.conf
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
