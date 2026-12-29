@@ -22,17 +22,17 @@ else
 	read -rp "발신번호 (숫자만): " from
 	from=${from//-/}
 	[[ $key =~ ^[A-Za-z0-9]+$ && $secret =~ ^[A-Za-z0-9]+$ && $from =~ ^[0-9]{8,11}$ ]] || { echo "입력한 값을 확인해 주세요. 저장하지 않았습니다."; exit 1; }
-	# 메시지를 보내지 않고 잔액 조회로 키가 맞는지만 확인한다
+	# 메시지를 보내지 않고 메시지 조회(서버가 발송 결과를 볼 때 쓰는 권한)로 키가 맞는지만 확인한다
 	KEY=$key SECRET=$secret python3 - <<'PY' || { echo "저장하지 않았습니다."; exit 1; }
 import datetime, hashlib, hmac, json, os, secrets, sys, urllib.error, urllib.request
 date = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 salt = secrets.token_hex(16)
 sign = hmac.new(os.environ["SECRET"].encode(), (date + salt).encode(), hashlib.sha256).hexdigest()
-request = urllib.request.Request("https://api.solapi.com/cash/v1/balance", headers={
+request = urllib.request.Request("https://api.solapi.com/messages/v4/list?limit=1", headers={
     "Authorization": f"HMAC-SHA256 apiKey={os.environ['KEY']}, date={date}, salt={salt}, signature={sign}"})
 try:
-    body = json.load(urllib.request.urlopen(request, timeout=15))
-    print(f"키 확인됨. 잔액 {body.get('balance')}원, 포인트 {body.get('point')}")
+    json.load(urllib.request.urlopen(request, timeout=15))
+    print("키 확인됨. 발송 권한은 실제로 보내 봐야 확인됩니다.")
 except urllib.error.HTTPError as e:
     try:
         code = json.load(e).get("errorCode")
