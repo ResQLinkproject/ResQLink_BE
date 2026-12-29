@@ -36,6 +36,10 @@ public class Notification {
 	/** 통신사가 부재중일 때 1분 간격으로 다시 거는 시간까지 넉넉히 기다린다. */
 	private static final Duration CHECK_LIMIT = Duration.ofMinutes(15);
 
+	/** 받고도 1번을 누르지 않거나 끝내 받지 않은 보호자에게 거는 전화는 처음 것까지 모두 세 번이다. */
+	private static final int MAX_CALLS = 3;
+	private static final Duration REDIAL_DELAY = Duration.ofMinutes(1);
+
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
@@ -53,6 +57,7 @@ public class Notification {
 	private String providerStatus;
 	private boolean confirmed;
 	private Instant sentAt;
+	private int callRound = 1;
 
 	protected Notification() {
 	}
@@ -89,6 +94,27 @@ public class Notification {
 			case FAILED -> status = Status.FAILED;
 			case WAITING -> checkLater(now);
 		}
+	}
+
+	/** 통신사의 자동 재발신까지 끝난 뒤에 부른다. 다시 걸 필요가 없으면 null이다. */
+	Notification redial(Instant now) {
+		boolean ended = status == Status.DELIVERED || status == Status.FAILED && sentAt != null;
+		if (channel != Channel.CALL || !ended || confirmed || callRound >= MAX_CALLS) return null;
+		var next = new Notification(alarmRef, channel, recipientName, phone, body, now.plus(REDIAL_DELAY));
+		next.callRound = callRound + 1;
+		// 다시 걸기 직전에 그사이 1번을 눌렀는지 확인할 때 쓴다
+		next.providerMessageId = providerMessageId;
+		return next;
+	}
+
+	void confirmedBeforeRedial() {
+		confirmed = true;
+		status = Status.DELIVERED;
+	}
+
+	/** 아직 걸지 않은 다시 걸기인지 */
+	boolean isWaitingRedial() {
+		return callRound > 1 && status == Status.PENDING;
 	}
 
 	void checkLater(Instant now) {

@@ -29,9 +29,18 @@ class NotificationRecorder {
 	}
 
 	void update(long id, Consumer<Notification> change) {
-		var alarm = alarms.findForUpdate(notifications.findById(id).orElseThrow().getAlarmRef()).orElseThrow();
+		var found = notifications.findById(id);
+		if (found.isEmpty()) return;
+		var alarm = alarms.findForUpdate(found.get().getAlarmRef()).orElseThrow();
+		// 기다리는 동안 다른 보호자가 1번을 눌러 지워졌을 수 있다
+		if (!notifications.existsById(id)) return;
 		var n = notifications.findById(id).orElseThrow();
+		boolean calling = n.getStatus() == Status.SENT;
 		change.accept(n);
+		if (calling && !alarm.isGuardianConfirmed()) {
+			var redial = n.redial(clock.instant());
+			if (redial != null) notifications.save(redial);
+		}
 		notifications.flush();
 		var all = notifications.findByAlarmRef(alarm.getId());
 		if (all.stream().allMatch(x -> x.getStatus() == Status.FAILED)) {
@@ -42,6 +51,8 @@ class NotificationRecorder {
 		}
 		if (n.isConfirmed() && alarm.markConfirmed()) {
 			record(alarm.getDeviceId(), alarm.getUserId(), EventType.GUARDIAN_CONFIRMED);
+			// 한 명이라도 확인했으면 남은 다시 걸기는 하지 않는다
+			notifications.deleteAll(all.stream().filter(Notification::isWaitingRedial).toList());
 		}
 	}
 

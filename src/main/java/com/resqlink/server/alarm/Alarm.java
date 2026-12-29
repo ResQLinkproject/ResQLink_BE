@@ -84,6 +84,10 @@ public class Alarm {
 		return first;
 	}
 
+	public boolean isGuardianConfirmed() {
+		return guardianConfirmed;
+	}
+
 	boolean isWaiting() {
 		return status == Status.WAITING;
 	}

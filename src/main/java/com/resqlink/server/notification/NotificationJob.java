@@ -52,6 +52,10 @@ class NotificationJob {
 	}
 
 	private void send(Notification n) {
+		if (n.isWaitingRedial() && pressedMeanwhile(n)) {
+			recorder.update(n.getId(), Notification::confirmedBeforeRedial);
+			return;
+		}
 		String providerId;
 		try {
 			providerId = sender.send(n);
@@ -62,6 +66,16 @@ class NotificationJob {
 			return;
 		}
 		recorder.update(n.getId(), x -> x.accepted(providerId, clock.instant()));
+	}
+
+	private boolean pressedMeanwhile(Notification n) {
+		try {
+			return sender.check(n.getProviderMessageId()).confirmed();
+		}
+		catch (RuntimeException e) {
+			log.warn("연락 {} 다시 걸기 전 확인 실패: {}", n.getId(), e.getMessage());
+			return false;
+		}
 	}
 
 	private void check(Notification n) {
