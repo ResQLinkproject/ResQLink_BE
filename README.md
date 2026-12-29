@@ -33,6 +33,8 @@ sudo tailscale funnel --bg --https=443 http://127.0.0.1:8091
 sudo tailscale funnel --bg --tls-terminated-tcp=10000 tcp://127.0.0.1:1883
 # 닫기: 같은 서버의 8443은 다른 서비스가 쓰므로 `tailscale serve reset`은 쓰지 않는다
 sudo tailscale funnel --https=443 off
+# 10000은 테일넷 전용으로 바꾼 뒤 꺼야 공개 허용 표시까지 지워진다
+sudo tailscale serve --bg --tls-terminated-tcp=10000 tcp://127.0.0.1:1883
 sudo tailscale serve --tls-terminated-tcp=10000 off
 ```
 
