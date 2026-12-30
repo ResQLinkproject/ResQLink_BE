@@ -74,10 +74,26 @@ class SolapiSenderTest {
 		assertThat((String) JsonPath.read(body, "$.messages[0].type")).isEqualTo("LMS");
 	}
 
+	/** 발송에 실패했을 때 로그에 남는 말 */
+	private String sendFailure() {
+		try {
+			sender.send(message(Channel.SMS, "가"));
+		}
+		catch (RuntimeException e) {
+			return NotificationJob.failure(e);
+		}
+		throw new AssertionError("실패해야 한다");
+	}
+
 	@Test
 	void 접수_실패와_서버_오류는_예외로_알린다() {
 		reply = "{\"failedMessageList\":[{\"statusCode\":\"1062\"}]}";
-		assertThatThrownBy(() -> sender.send(message(Channel.SMS, "가"))).hasMessageContaining("1062");
+		assertThat(sendFailure()).isEqualTo("Rejected, SOLAPI 1062");
+		reply = "{\"failedMessageList\":[{\"statusCode\":\"to 01000000000\"}]}";
+		assertThat(sendFailure()).isEqualTo("Rejected");
+		status = 400;
+		reply = "{\"errorMessage\":\"01000000000\"}";
+		assertThat(sendFailure()).endsWith("HTTP 400").doesNotContain("0100");
 		status = 500;
 		reply = "{}";
 		assertThatThrownBy(() -> sender.send(message(Channel.SMS, "가"))).isInstanceOf(RuntimeException.class);

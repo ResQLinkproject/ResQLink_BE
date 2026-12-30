@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Limit;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClientResponseException;
 
 /**
  * 저장된 연락을 보내고 결과를 확인한다. 보낸 직후 서버가 꺼지면 한 번 더 보낼 수 있는데,
@@ -61,7 +62,7 @@ class NotificationJob {
 			providerId = sender.send(n);
 		}
 		catch (RuntimeException e) {
-			log.error("연락 {} 발송 실패: {}", n.getId(), e.getMessage());
+			log.error("연락 {} 발송 실패 ({})", n.getId(), failure(e));
 			recorder.update(n.getId(), x -> x.sendFailed(clock.instant()));
 			return;
 		}
@@ -73,7 +74,7 @@ class NotificationJob {
 			return sender.check(n.getProviderMessageId()).confirmed();
 		}
 		catch (RuntimeException e) {
-			log.warn("연락 {} 다시 걸기 전 확인 실패: {}", n.getId(), e.getMessage());
+			log.warn("연락 {} 다시 걸기 전 확인 실패 ({})", n.getId(), failure(e));
 			return false;
 		}
 	}
@@ -84,10 +85,18 @@ class NotificationJob {
 			report = sender.check(n.getProviderMessageId());
 		}
 		catch (RuntimeException e) {
-			log.warn("연락 {} 결과 조회 실패: {}", n.getId(), e.getMessage());
+			log.warn("연락 {} 결과 조회 실패 ({})", n.getId(), failure(e));
 			recorder.update(n.getId(), x -> x.checkLater(clock.instant()));
 			return;
 		}
 		recorder.update(n.getId(), x -> x.checked(report, clock.instant()));
+	}
+
+	/** 예외 메시지에는 업체 응답과 전화번호가 섞일 수 있어 종류와 코드만 남긴다. */
+	static String failure(RuntimeException e) {
+		String kind = e.getClass().getSimpleName();
+		if (e instanceof RestClientResponseException http) return kind + ", HTTP " + http.getStatusCode().value();
+		if (e instanceof SolapiSender.Rejected r && r.statusCode.matches("[A-Za-z0-9]{1,16}")) return kind + ", SOLAPI " + r.statusCode;
+		return kind;
 	}
 }

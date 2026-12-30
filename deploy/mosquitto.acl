@@ -1,7 +1,23 @@
 user resqlink-server
-topic readwrite alarm/#
-topic readwrite device/#
+topic read alarm/+/detected
+topic read alarm/+/response
+topic read alarm/+/timeout
+topic read device/+/status
+topic read device/+/battery
+topic read device/+/heartbeat
+topic read device/+/availability
+topic write alarm/+/detected/ack
+topic write alarm/+/response/ack
+topic write alarm/+/timeout/ack
 
-# 장치는 자기 토픽만 쓴다 (%u = 사용자 이름 = deviceId)
-pattern readwrite alarm/%u/#
-pattern readwrite device/%u/#
+# 장치는 자기 토픽에만 쓴다 (%u = 사용자 이름 = deviceId)
+pattern write alarm/%u/detected
+pattern write alarm/%u/response
+pattern write alarm/%u/timeout
+pattern read alarm/%u/detected/ack
+pattern read alarm/%u/response/ack
+pattern read alarm/%u/timeout/ack
+pattern write device/%u/status
+pattern write device/%u/battery
+pattern write device/%u/heartbeat
+pattern write device/%u/availability

@@ -5,6 +5,9 @@ spring:
     url: ${RESQLINK_DB_URL}
     username: ${RESQLINK_DB_USER}
     password: ${RESQLINK_DB_PASSWORD}
+    hikari:
+      data-source-properties:
+        logServerErrorDetail: false
   task:
     scheduling:
       pool:

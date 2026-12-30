@@ -20,6 +20,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 @Import(NotificationTest.SenderConfig.class)
 class NotificationTest extends TestBase {
@@ -214,5 +217,14 @@ class NotificationTest extends TestBase {
 		untilStatuses("SENT");
 		clock.advance(Duration.ofMinutes(16));
 		untilStatuses("UNKNOWN");
+	}
+
+	@Test
+	@ExtendWith(OutputCaptureExtension.class)
+	void 발송_예외의_메시지를_로그에_남기지_않는다(CapturedOutput output) {
+		sender.failures = Integer.MAX_VALUE;
+		alarms.timeout(device, "A", 0, clock.instant());
+		await().atMost(Duration.ofSeconds(8)).until(() -> sender.calls.get() >= 4);
+		assertThat(output).contains("발송 실패", "IllegalStateException").doesNotContain("업체 장애");
 	}
 }

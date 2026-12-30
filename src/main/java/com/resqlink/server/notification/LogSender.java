@@ -15,7 +15,7 @@ class LogSender implements NotificationSender {
 	@Override
 	public String send(Notification n) {
 		// 본문에는 이름과 주소가 있어 로그에 남기지 않는다
-		log.info("[발송 안 함] {} → 번호 끝자리 {}", n.getChannel(), n.getPhone().substring(n.getPhone().length() - 4));
+		log.info("[발송 안 함] {} 연락 {}", n.getChannel(), n.getId());
 		return "log-" + n.getId();
 	}
 

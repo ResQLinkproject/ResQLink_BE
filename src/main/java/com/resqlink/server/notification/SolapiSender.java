@@ -28,6 +28,17 @@ import tools.jackson.databind.JsonNode;
 @ConditionalOnProperty(name = "resqlink.notification.mode", havingValue = "solapi")
 class SolapiSender implements NotificationSender {
 
+	/** SOLAPI가 접수를 거절함 */
+	static class Rejected extends RuntimeException {
+
+		final String statusCode;
+
+		Rejected(String statusCode) {
+			super("SOLAPI 접수 실패");
+			this.statusCode = statusCode;
+		}
+	}
+
 	private static final Charset KOREAN = Charset.forName("MS949");
 	private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -68,7 +79,7 @@ class SolapiSender implements NotificationSender {
 		if (result == null) throw new IllegalStateException("SOLAPI 응답이 비어 있음");
 		JsonNode failed = result.path("failedMessageList").path(0);
 		if (!failed.isMissingNode()) {
-			throw new IllegalStateException("SOLAPI 접수 실패 " + failed.path("statusCode").asString(""));
+			throw new Rejected(failed.path("statusCode").asString(""));
 		}
 		String id = result.path("messageList").path(0).path("messageId").asString("");
 		// 접수는 됐는데 번호만 없으면 다시 보내지 않는다. 결과 조회만 못 할 뿐이다

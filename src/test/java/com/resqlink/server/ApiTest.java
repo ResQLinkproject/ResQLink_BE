@@ -2,15 +2,82 @@ package com.resqlink.server;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import com.resqlink.server.device.DeviceService;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.Base64;
 import java.util.List;
+import java.util.Map;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
 class ApiTest extends TestBase {
+
+	@Autowired JwtEncoder encoder;
+
+	private String signed(String sub, Instant iat, Instant exp, Instant nbf) {
+		var claims = JwtClaimsSet.builder().subject(sub).issuedAt(iat).expiresAt(exp);
+		if (nbf != null) claims.notBefore(nbf);
+		return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims.build())).getTokenValue();
+	}
+
+	private int protectedStatus(String token) {
+		return call("GET", "/api/devices", new Account("", "", token), null).status();
+	}
+
+	@Test
+	void jwtExpirationBoundaryAndIatDriftUseInjectedClock() {
+		Instant now = clock.instant();
+		assertThat(protectedStatus(signed("1", now.minusSeconds(1), now, null))).isEqualTo(401);
+		assertThat(protectedStatus(signed("1", now.minusSeconds(1), now.plusSeconds(1), null))).isEqualTo(200);
+		assertThat(protectedStatus(signed("1", now.plusSeconds(60), now.plus(Duration.ofDays(1)), null))).isEqualTo(200);
+		assertThat(protectedStatus(signed("1", now.plusSeconds(61), now.plus(Duration.ofDays(1)), null))).isEqualTo(401);
+	}
+
+	@Test
+	void jwtDurationSubjectAndRequiredClaimsAreChecked() throws Exception {
+		Instant now = clock.instant();
+		assertThat(protectedStatus(signed("1", now, now.plus(Duration.ofDays(30)), null))).isEqualTo(200);
+		assertThat(protectedStatus(signed("1", now, now.plus(Duration.ofDays(30)).plusSeconds(1), null))).isEqualTo(401);
+		for (String sub : new String[] {"0", "01", "+1", "-1", " 1", "1 "})
+			assertThat(protectedStatus(signed(sub, now, now.plusSeconds(30), null))).as(sub).isEqualTo(401);
+		String missingIat = raw(Map.of("sub", "1", "exp", now.plusSeconds(30).getEpochSecond()));
+		assertThat(protectedStatus(missingIat)).isEqualTo(401);
+		assertThat(protectedStatus(raw(Map.of("sub", "1", "iat", now.getEpochSecond())))).isEqualTo(401);
+		assertThat(protectedStatus(signed("1", now, now.plusSeconds(30), now.plusSeconds(1)))).isEqualTo(401);
+	}
+
+	@Test
+	void jwtSignedWithDifferentKeyIsUnauthorized() {
+		Instant now = clock.instant();
+		var other = new NimbusJwtEncoder(new ImmutableSecret<>(new SecretKeySpec(
+				"another-test-secret-that-is-long-enough".getBytes(StandardCharsets.UTF_8), "HmacSHA256")));
+		var claims = JwtClaimsSet.builder().subject("1").issuedAt(now).expiresAt(now.plusSeconds(30)).build();
+		String token = other.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
+		assertThat(protectedStatus(token)).isEqualTo(401);
+	}
+
+	private String raw(Map<String, Object> claims) throws Exception {
+		String header = Base64.getUrlEncoder().withoutPadding().encodeToString("{\"alg\":\"HS256\",\"typ\":\"JWT\"}".getBytes(StandardCharsets.UTF_8));
+		String payloadJson = tools.jackson.databind.json.JsonMapper.builder().build().writeValueAsString(claims);
+		String payload = Base64.getUrlEncoder().withoutPadding().encodeToString(payloadJson.getBytes(StandardCharsets.UTF_8));
+		String input = header + "." + payload;
+		Mac mac = Mac.getInstance("HmacSHA256");
+		mac.init(new SecretKeySpec("test-secret-test-secret-test-secret-0000".getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+		return input + "." + Base64.getUrlEncoder().withoutPadding().encodeToString(mac.doFinal(input.getBytes(StandardCharsets.US_ASCII)));
+	}
 
 	@Autowired
 	DeviceService devices;

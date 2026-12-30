@@ -93,6 +93,8 @@
 
 장치마다 계정이 따로 있고 사용자 이름은 `deviceId`다. 자기 토픽에만 접근할 수 있다. `deviceId`는 영문, 숫자, `-`, `_`로 1~64자.
 
+**[추가]** 장치는 아래 표의 자기 토픽에 쓰기만 하고 `ack`는 읽기만 한다. 서버는 반대다. 표에 없는 토픽은 브로커가 막는다.
+
 | 토픽 | QoS | Retain | 내용 |
 |---|---|---|---|
 | `alarm/{deviceId}/detected` | 1 | X | `messageId, alarmId, detectedAt` |
